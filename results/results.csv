@@ -1,0 +1,2 @@
+feature,dataset_size,depth,plain_acc,fhe_acc,latency
+hybrid,500,3,1.0,1.0,0.8703342914581299
