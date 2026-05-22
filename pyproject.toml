@@ -1,0 +1,9 @@
+[project]
+name = "secure-beamforming-tfhe"
+version = "0.2.0"
+description = "Privacy-preserving beamforming and beam selection for 5G/6G using TFHE and DeepMIMO v4"
+requires-python = ">=3.11,<3.13"
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]

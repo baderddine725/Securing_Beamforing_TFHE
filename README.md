@@ -1,205 +1,135 @@
-# Secure Beamforming with TFHE (Fully Homomorphic Encryption)
+# Secure Beamforming and Beam Selection with TFHE
 
-## Overview
+This repository implements a two-experiment proof of concept for privacy-preserving 5G/6G beamforming using TFHE.
 
-This project implements **secure beamforming** for wireless communications using **TFHE (Fully Homomorphic Encryption)**. It demonstrates how neural networks can perform inference on encrypted data without decryption, enabling privacy-preserving machine learning for wireless channel estimation and beamforming.
+## Experiments
 
-The system trains a neural network on wireless channel data from the DeepMIMO dataset to generate optimal beamforming weights (Zero-Forcing weights) and compiles it to run directly on encrypted data using TFHE.
+### 1. `synthetic_mrt`
+A direct TFHE baseline using `concrete.fhe`.
 
-## Key Features
-
-- **Privacy-Preserving ML**: Neural network inference on encrypted wireless data
-- **DeepMIMO Integration**: Uses realistic wireless channel scenarios
-- **TFHE Compilation**: Converts trained models to execute on encrypted inputs
-- **Performance Evaluation**: Compares plain vs. encrypted network accuracy and latency
-- **Hybrid Feature Processing**: Supports multiple channel feature representations
-
-## Project Structure
-
-```
-.
-├── main.py                      # Main pipeline orchestration
-├── config.py                    # Configuration parameters
-├── download_deepmimo.py         # DeepMIMO dataset downloader
-├── data/
-│   └── deepmimo_loader.py       # DeepMIMO data loading and preprocessing
-├── models/
-│   └── model_fhe.py             # Neural network training and FHE compilation
-├── utils/
-│   └── evaluation.py            # Evaluation metrics for plain and FHE models
-├── deepmimo_scenarios/          # DeepMIMO scenario data (not included in repo)
-├── results/
-│   └── results.csv              # Model evaluation results
-└── tfhe/                        # TFHE library (virtual environment)
+```text
+Synthetic Rayleigh channel H
+    -> quantization
+    -> plaintext MRT
+    -> direct TFHE MRT circuit: (h_real, h_imag) -> (h_real, -h_imag)
+    -> comparison and metrics
 ```
 
-## Requirements
+### 2. `deepmimo_tree`
+A realistic beam-selection extension using DeepMIMO channels, a DFT codebook, a Random Forest classifier, and Concrete ML.
 
-- Python 3.8+
-- Dependencies:
-  - numpy
-  - scipy
-  - scikit-learn
-  - pandas
-  - matplotlib
-  - concrete-ml (for TFHE compilation)
-  - tensorflow/keras (for neural network)
+```text
+DeepMIMO scenario or fallback mmWave channel
+    -> CSI / beam-gain features
+    -> DFT codebook
+    -> best beam labels
+    -> Random Forest classifier
+    -> Concrete ML simulation / FHE execution when available
+    -> accuracy and spectral efficiency evaluation
+```
 
-## Installation
+## Install
 
-1. **Clone the repository**:
-   ```bash
-   git clone https://github.com/baderddine725/Securing_Beamforing_TFHE.git
-   cd Securing_Beamforing_TFHE
-   ```
-
-2. **Create a virtual environment** (recommended):
-   ```bash
-   python3 -m venv tfhe
-   source tfhe/bin/activate  # On Windows: tfhe\Scripts\activate
-   ```
-
-3. **Install dependencies**:
-   ```bash
-   pip install numpy scipy scikit-learn pandas matplotlib concrete-ml tensorflow
-   ```
-
-4. **Download DeepMIMO dataset** (optional, if not already present):
-   ```bash
-   python download_deepmimo.py
-   ```
-
-## Usage
-
-### Run the Complete Pipeline
+Base install:
 
 ```bash
-python main.py
+python3.10 -m venv .venv
+source .venv/bin/activate
+pip install --upgrade pip setuptools wheel
+pip install -r requirements-base.txt
 ```
 
-This will:
-1. Load and preprocess DeepMIMO wireless channel data
-2. Generate Zero-Forcing beamforming targets
-3. Train a neural network on the data
-4. Compile the model to TFHE (enable encrypted inference)
-5. Evaluate both plain and encrypted models
-6. Save results to `results/results.csv`
+FHE install:
 
-### Expected Output
-
-```
-Loading DeepMIMO dataset and generating Zero-Forcing targets...
-X shape (Inputs): (500, 4)
-y shape (Targets): (500, 4)
-
-Training Neural Network...
-Model trained.
-
-Compiling Neural Network to FHE (this may take a minute)...
-FHE model compiled.
-
-=== RESULTS (Lower MSE is better) ===
-Plain Neural Network Error (MSE): 0.001234
-FHE Encrypted Network Error (MSE): 0.001245
-
-=== LATENCY ===
-FHE latency per prediction: 2.3456 seconds
-
-Saved to results/results.csv
+```bash
+pip install -r requirements-fhe.txt
 ```
 
-## Configuration
+DeepMIMO install:
 
-Edit `config.py` to customize parameters:
-
-```python
-Nt = 4                    # Number of antennas (reduces DeepMIMO dimension)
-FEATURE_TYPE = "hybrid"   # Feature representation: "magnitude", "real_imag", or "hybrid"
-DATASET_SIZE = 500        # Number of training samples
-TREE_DEPTH = 3            # Neural network tree depth (decision tree in FHE)
-TEST_SAMPLES = 10         # Number of samples for latency measurement
+```bash
+pip install -r requirements-deepmimo.txt
 ```
 
-## Dataset
+Concrete and DeepMIMO are recommended on Linux/WSL, not native Windows.
 
-This project uses the **[DeepMIMO](https://deepmimo.net/)** dataset:
-- Realistic 3D channel simulations
-- Multiple scenarios and configurations
-- Ray-tracing based channel models
-- Used for wireless ML research
+## Run
 
-The dataset is not included in the repository due to size constraints. Download instructions are in `download_deepmimo.py`.
+Synthetic MRT:
 
-## How It Works
+```bash
+python run.py --experiment synthetic_mrt --mode full
+```
 
-### 1. **Data Preparation**
-- Load wireless channel matrices from DeepMIMO
-- Compute Zero-Forcing beamforming weights as targets
-- Prepare input features (magnitude, phase, or hybrid)
+DeepMIMO/tree with fallback channel:
 
-### 2. **Model Training**
-- Train a neural network on plain channel data
-- Network learns to predict beamforming weights
-- Standard supervised learning approach
+```bash
+python run.py --experiment deepmimo_tree --mode full --skip-fhe
+```
 
-### 3. **FHE Compilation**
-- Convert trained model to TFHE-compatible format
-- Compile to decision tree for encrypted execution
-- Model becomes deterministic for encrypted inference
+Both experiments:
 
-### 4. **Encrypted Inference**
-- Encrypt channel matrix using TFHE
-- Run neural network on encrypted data
-- Decrypt results without intermediate decryption
+```bash
+python run.py --experiment all --mode full
+```
 
-## Performance Characteristics
+Skip real FHE:
 
-- **Accuracy**: FHE model maintains similar or near-identical accuracy to plain model
-- **Latency**: FHE inference is slower (typically 1-5 seconds per sample)
-- **Security**: No intermediate data exposure during encrypted inference
+```bash
+python run.py --experiment all --mode full --skip-fhe
+```
 
-## Results
+## Real DeepMIMO mode
 
-Results are saved to `results/results.csv` with columns:
-- `dataset_size`: Training set size
-- `plain_mse`: Mean Squared Error of plain model
-- `fhe_mse`: Mean Squared Error of FHE model
-- `latency`: Average FHE inference latency (seconds)
+By default, `deepmimo_tree` uses a robust DeepMIMO-like fallback channel so the project runs even without the DeepMIMO package.
 
-## Applications
+To use real DeepMIMO automatically, install DeepMIMO and edit `configs/deepmimo_tree.yaml`:
 
-- Privacy-preserving wireless network optimization
-- Secure beam steering in 5G/6G systems
-- Encrypted machine learning for sensitive channel data
-- Standards-compliant secure beamforming
+```yaml
+deepmimo:
+  scenario: O1_28
+  use_real_deepmimo: true
+  auto_download: true
+  fallback_if_unavailable: false
+```
 
-## Author
+Then run:
 
-**Baderddine** - [guesmibader971@gmail.com](mailto:guesmibader971@gmail.com)
+```bash
+python run.py --experiment deepmimo_tree --mode full --skip-fhe
+```
 
-## References
+The loader will call `deepmimo.download(scenario)` when needed, load the scenario, compute channels, extract a project-format channel matrix:
 
-- [DeepMIMO: A Generic Deep Learning Dataset for Millimeter Wave and Terahertz Applications](https://deepmimo.net/)
-- [Concrete ML: ML on Encrypted Data](https://github.com/zama-ai/concrete-ml)
-- [Fully Homomorphic Encryption (TFHE)](https://github.com/zama-ai/tfhe-rs)
+```text
+H.shape = (n_users, n_antennas)
+H.dtype = complex
+```
 
-## Troubleshooting
+and cache it under `data/deepmimo/raw/`.
 
-### DeepMIMO data not found
-- Run `python download_deepmimo.py` to download the dataset
+If you already extracted DeepMIMO channels yourself, provide:
 
-### FHE compilation takes too long
-- Reduce `TREE_DEPTH` in `config.py`
-- Reduce `DATASET_SIZE` for faster compilation
+```yaml
+deepmimo:
+  raw_h_path: data/deepmimo/raw/H_O1_28.npy
+```
 
-### Import errors
-- Ensure all dependencies are installed: `pip install -r requirements.txt`
-- Activate the virtual environment: `source tfhe/bin/activate`
+The expected format is a complex NumPy array with shape `(n_users, n_antennas)`.
 
-## Contributing
+## Output
 
-Contributions are welcome! Please feel free to submit issues and pull requests.
+Results are saved in:
 
----
+```text
+results/synthetic_mrt/
+results/deepmimo_tree/
+results/summary/
+```
 
-**Last Updated**: April 2026
+## Notes
+
+- The MRT experiment uses direct `concrete.fhe`.
+- The DeepMIMO/tree experiment uses Concrete ML if installed.
+- If Concrete or Concrete ML is unavailable, the code can run with `--skip-fhe` and records the fallback mode in metadata.
+- If real DeepMIMO extraction fails and `fallback_if_unavailable: true`, the project falls back to a sparse mmWave-like channel and records the failure reason in `data/deepmimo/metadata/dataset_metadata.json`.

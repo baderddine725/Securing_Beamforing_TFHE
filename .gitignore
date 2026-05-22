@@ -1,38 +1,47 @@
-# Virtual Environments
-tfhe/
-venv/
-env/
-.env
-
-# Python
+# Python artifacts
 __pycache__/
 *.py[cod]
-*$py.class
-*.so
-.Python
-pip-log.txt
-pip-delete-this-directory.txt
-.tox/
-.coverage
-.coverage.*
-.cache
-nosetests.xml
-coverage.xml
-*.cover
-.hypothesis/
-.pytest_cache/
+*.pyo
+*.pyd
+*.pyc
+*.pyd
+*.pdb
+*.egg-info/
+*.egg
+*.manifest
+*.spec
 
-# IDE
+# Virtual environments
+venv/
+env/
+.venv/
+ENV/
+
+# Jupyter Notebook checkpoints
+.ipynb_checkpoints/
+
+# Packages
+*.egg
+*.whl
+
+# Distribution / packaging
+build/
+dist/
+.eggs/
+*.egg-info/
+*.eggs/
+
+# Data & results
+data/
+results/
+report/
+
+# Logs and temporary files
+*.log
+*.tmp
+*.bak
+
+# IDE and OS files
 .vscode/
-.idea/
-*.swp
-*.swo
-*~
-
-# OS
 .DS_Store
 Thumbs.db
-
-# Large dataset files
-deepmimo_scenarios/
-*.mat

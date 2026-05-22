@@ -1,0 +1,63 @@
+experiment:
+  name: deepmimo_tree
+
+deepmimo:
+  # DeepMIMO v4 default scenario used in the official tutorials.
+  # Change this only if dm.download(<scenario>) works for your target scenario.
+  scenario: asu_campus_3p5
+
+  # Default: real DeepMIMO v4 first. Fallback is only for debugging if install/download fails.
+  use_real_deepmimo: true
+  auto_download: true
+  fallback_if_unavailable: true
+
+  # Optional: if this file exists, it is loaded directly and DeepMIMO download is skipped.
+  raw_h_path: null
+  strict_raw_path: false
+
+  # Cache the extracted project-format channel H=(users, antennas).
+  cache_extracted_h: true
+  force_reextract: false
+
+  # Dataset/control parameters.
+  max_users: 2000
+  n_antennas: 16
+
+  # DeepMIMO v4 load options. Leave null unless the scenario requires a specific pair.
+  tx_sets: null
+  rx_sets: null
+
+  # Channel-generation parameters.
+  ofdm_subcarriers: 512
+  selected_subcarrier: center   # center, first, last, integer, or list
+  bandwidth_hz: 10000000
+  antenna_spacing: 0.5
+  ue_antenna_spacing: 0.5
+  normalize: true
+
+  # Fallback channel only.
+  n_paths: 4
+
+features:
+  # Recommended for shallow TFHE-friendly tree models.
+  representation: beam_gains
+  normalize: true
+
+codebook:
+  n_beams: 64
+
+model:
+  type: random_forest
+  n_estimators: 30
+  max_depth: 6
+  max_features: sqrt
+  test_size: 0.2
+  random_state: 42
+
+fhe:
+  run_samples: 10
+  enable_real_fhe: true
+
+paths:
+  data_subdir: deepmimo
+  results_subdir: deepmimo_tree

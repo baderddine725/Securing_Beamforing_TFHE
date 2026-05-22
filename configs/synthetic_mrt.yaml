@@ -1,0 +1,14 @@
+experiment:
+  name: synthetic_mrt
+
+system:
+  n_antennas: 8
+  dataset_size: 1000
+
+channel:
+  type: rayleigh
+  normalize_per_sample: true
+
+paths:
+  data_subdir: synthetic
+  results_subdir: synthetic_mrt

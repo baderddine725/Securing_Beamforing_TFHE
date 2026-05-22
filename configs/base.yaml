@@ -1,0 +1,20 @@
+project:
+  name: secure_beamforming_tfhe
+  seed: 42
+  data_dir: data
+  results_dir: results
+
+quantization:
+  bit_width: 8
+  signed: true
+  percentile: 100.0
+
+fhe:
+  inputset_size: 50
+  run_samples: 10
+  enable_real_fhe: true
+
+evaluation:
+  snr_db: 10.0
+  save_outputs: true
+  save_plots: true
